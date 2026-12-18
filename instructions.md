@@ -24,11 +24,13 @@ echoip is only useful to another server when that server can reach echoip from t
 
 ## Location data
 
-echoip shows location data from **DB-IP Lite** by default, which needs no account and includes cities. echoip answers with the IP address whether or not a source is chosen. To use another source, or to turn location data off, run the **Location Data** action:
+echoip shows location data from **DB-IP Lite** by default, which needs no account and includes cities. echoip answers with the IP address whether or not a source is chosen. To use another source, or to turn location data off, run the **Location Data Source** action:
 
 - **IPFire Location** and **DB-IP Lite** need no account.
 - **MaxMind GeoLite2**, **IPinfo Lite** and **IP2Location LITE** need a free account with that provider. The action asks for the account's credentials.
 
-echoip downloads the database in the background and keeps checking for new releases. The **Location Data** health check shows when the database has loaded.
+echoip downloads the database in the background, then checks the chosen source for a new release every day, or every week for IP2Location LITE. Only the chosen source is ever contacted. The **Location Data** health check shows when the database has loaded, and shows the error if a download fails.
+
+To see when the data was last checked and when each database was published, run the **Location Data Status** action. To check for a new release right away, press **Submit** in that form. With IP2Location LITE, Submit only refreshes the status, because IP2Location limits how often a free account may download.
 
 The **Hide the map** setting, which is on by default, shows a visitor's coordinates as text. With the setting off, the page embeds an OpenStreetMap map, which sends the visitor's approximate location to openstreetmap.org.
