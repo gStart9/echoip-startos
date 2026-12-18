@@ -78,7 +78,7 @@ const inputSpec = InputSpec.of({
 export const locationData = sdk.Action.withInput(
   'location-data',
   {
-    name: i18n('Location Data'),
+    name: i18n('Location Data Source'),
     description: i18n(
       'Choose a database for showing the approximate location and network owner of each IP address.',
     ),

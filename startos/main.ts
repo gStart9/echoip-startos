@@ -2,7 +2,14 @@ import { stat } from 'node:fs/promises'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
-import { dataDir, downloads, uiPort } from './utils'
+import {
+  dataDir,
+  dataMount,
+  downloads,
+  geoupdateEnv,
+  readCheck,
+  uiPort,
+} from './utils'
 
 export const main = sdk.setupMain(async ({ effects }) => {
   const settings = await storeJson
@@ -22,12 +29,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     sdk.SubContainer.of(
       effects,
       { imageId: 'echoip' },
-      sdk.Mounts.of().mountVolume({
-        volume: sdk.volumes.main,
-        subpath: null,
-        mountpoint: dataDir,
-        readonly,
-      }),
+      dataMount(readonly),
       name,
     )
 
@@ -73,12 +75,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         '-interval',
         download.interval,
       ],
-      env: {
-        MAXMIND_ACCOUNT_ID: settings?.maxmindAccountId,
-        GEOIP_LICENSE_KEY: settings?.maxmindLicenseKey,
-        IPINFO_TOKEN: settings?.ipinfoToken,
-        IP2LOCATION_TOKEN: settings?.ip2locationToken,
-      },
+      env: geoupdateEnv(settings ?? {}),
     },
     ready: {
       display: i18n('Location Data'),
@@ -91,13 +88,25 @@ export const main = sdk.setupMain(async ({ effects }) => {
             ),
           ),
         )
-        return present.every(Boolean)
-          ? { result: 'success', message: i18n('The location data is loaded') }
+        const error = (await readCheck(source))?.error
+        if (present.every(Boolean))
+          return {
+            result: 'success',
+            message: error
+              ? i18n(
+                  'The location data is loaded, but the last check for updates failed: ${error}',
+                  { error },
+                )
+              : i18n('The location data is loaded'),
+          }
+        return error
+          ? {
+              result: 'failure',
+              message: i18n('The download failed: ${error}', { error }),
+            }
           : {
               result: 'loading',
-              message: i18n(
-                'Downloading the location data. The service log shows any download error.',
-              ),
+              message: i18n('Downloading the location data'),
             }
       },
     },

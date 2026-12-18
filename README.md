@@ -9,7 +9,7 @@
 > upstream documentation is accurate and fully applicable — see the
 > Documentation section of `instructions.md` for links.
 
-[echoip](https://github.com/mpolden/echoip) answers each request with the public IP address that the request came from, so StartOS servers can learn their gateways' public addresses from a server that their owner runs. The package shows location data from DB-IP Lite by default, and the **Location Data** action chooses another source or turns location data off.
+[echoip](https://github.com/mpolden/echoip) answers each request with the public IP address that the request came from, so StartOS servers can learn their gateways' public addresses from a server that their owner runs. The package shows location data from DB-IP Lite by default, and the **Location Data Source** action chooses another source or turns location data off.
 
 The package builds echoip from [gStart9/echoip](https://github.com/gStart9/echoip), a fork of upstream that adds the following:
 
@@ -54,16 +54,16 @@ While a source is chosen, the `geoupdate` daemon runs `/opt/echoip/echoip-geoupd
 
 ## Volume and Data Layout
 
-| Volume    | Mount point                                                | Contents                                                    |
-| --------- | ---------------------------------------------------------- | ----------------------------------------------------------- |
-| `main`    | `/data`, read-only in `echoip` and writable in `geoupdate` | The downloaded databases, and each download's `.state` file |
-| `startos` | not mounted                                                | `store.json`, the settings of the **Location Data** action  |
+| Volume    | Mount point                                                | Contents                                                          |
+| --------- | ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| `main`    | `/data`, read-only in `echoip` and writable in `geoupdate` | The downloaded databases, and each download's `.state` file       |
+| `startos` | not mounted                                                | `store.json`, the settings of the **Location Data Source** action |
 
 Changing the source deletes everything in `main`, because two sources can write files with the same name.
 
 ## File Models
 
-`store.json` on the `startos` volume holds the **Location Data** settings:
+`store.json` on the `startos` volume holds the **Location Data Source** settings:
 
 | Key                                     | Meaning                                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------- |
@@ -97,7 +97,7 @@ The service starts serving as soon as it is installed and started, with no setup
 
 ## Actions
 
-**Location Data** chooses the database that echoip shows locations and network owners from, and asks for credentials only for a source that needs them. The action can run whether the service is running or stopped.
+**Location Data Source** chooses the database that echoip shows locations and network owners from, and asks for credentials only for a source that needs them. The action can run whether the service is running or stopped.
 
 | Source                   | Account                    | Shows                                        |
 | ------------------------ | -------------------------- | -------------------------------------------- |
@@ -110,6 +110,10 @@ The service starts serving as soon as it is installed and started, with no setup
 
 The action's **Hide the map** toggle, on by default, passes `-n`.
 
+**Location Data Status** opens a form of read-only fields, built when the form opens: the chosen source, how often it is checked automatically, when the last check ran and whether it succeeded, and, for each database file, when the source published it (the `Last-Modified` time that `echoip-geoupdate` stored in the file's `.state` file) and when it was downloaded. A last field, **Update now** (**Refresh now** for IP2Location LITE), says what Submit will do. Opening the form contacts no one. **Submit** runs `echoip-geoupdate` once against the chosen source in a temporary subcontainer, then shows the same fields again as the result. It contacts only the chosen source, and a database that has not changed is not downloaded again. For IP2Location LITE, which limits how often a free account may download, Submit only refreshes the status. The action is hidden while the source is None.
+
+`echoip-geoupdate` writes the outcome of every check to `.status.json` in `main`: the source, the time, and the error if the check failed. Location Data Status and the **Location Data** health check read that file.
+
 ## Tasks
 
 None. The service is never held on a prompt, and its ordinary controls are always available.
@@ -118,7 +122,7 @@ None. The service is never held on a prompt, and its ordinary controls are alway
 
 **Web Interface** passes once echoip is listening on port 8080. echoip starts listening within a second of launch, even before any database has downloaded. A check that stays red means that the daemon exited, and the service log shows the reason.
 
-**Location Data** exists only while a source is chosen. The check passes once every database file of the source is in `main`, and shows "Downloading" until then. A check that stays on "Downloading" means that the download failed, usually from a wrong credential, and the service log shows the error from `echoip-geoupdate`.
+**Location Data** exists only while a source is chosen. The check passes once every database file of the source is in `main`, and shows "Downloading" until then. If the first download fails, usually from a wrong credential, the check fails and shows the error from `echoip-geoupdate`. If a later check for updates fails, the check still passes, because echoip keeps serving the databases that it has, and its message shows the error.
 
 ## Backups and Restore
 
